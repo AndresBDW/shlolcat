@@ -1,0 +1,42 @@
+#!/bin/sh
+#
+# shlolcat - a lolcat implementation written in posix sh
+
+freq=0.2
+slow=0
+
+while getopts "s" opt; do
+    case "$opt" in
+        s) slow=1 ;;
+        *) exit 1 ;;
+    esac
+done
+shift $(($OPTIND - 1))
+
+line_idx=0
+while IFS= read -r line; do
+    line_idx=$((line_idx + 1))
+    
+    clean_line=$(printf '%s\n' "$line" | sed 's/\[[0-9;]*[a-zA-Z]//g')
+
+    printf '%s\n' "$clean_line" | awk -v f="$freq" -v y="$line_idx" -v s="$slow" '
+    BEGIN {
+        FS="" 
+    }
+    {
+        for (x=1; x<=NF; x++) {
+            v = f * (x + y);
+            r = int(sin(v) * 127 + 128);
+            g = int(sin(v + 2) * 127 + 128);
+            b = int(sin(v + 4) * 127 + 128);
+            
+            printf "\033[38;2;%d;%d;%dm%s\033[0m", r, g, b, $x;
+            
+            if (s == 1) {
+                system("sleep 0.005");
+            }
+        }
+        printf "\n";
+    }'
+done
+
